@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureScan AI - Enterprise Security & Vulnerability Assessment Platform</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <i class="fa-solid fa-shield-halved brand-icon"></i>
+                <div class="brand-text">
+                    <span class="brand-name">SecureScan <span class="badge-ai">AI</span></span>
+                    <span class="brand-sub">Vulnerability Platform</span>
+                </div>
+            </div>
+
+            <nav class="nav-menu">
+                <button class="nav-item active" data-tab="dashboard">
+                    <i class="fa-solid fa-chart-pie"></i> Executive Dashboard
+                </button>
+                <button class="nav-item" data-tab="new-scan">
+                    <i class="fa-solid fa-crosshairs"></i> New Scan Launcher
+                </button>
+                <button class="nav-item" data-tab="project-scanner">
+                    <i class="fa-solid fa-folder-code"></i> Code & Repository SAST
+                </button>
+                <button class="nav-item" data-tab="assets">
+                    <i class="fa-solid fa-server"></i> Asset Management
+                </button>
+                <button class="nav-item" data-tab="cve-db">
+                    <i class="fa-solid fa-database"></i> CVE Knowledgebase
+                </button>
+                <button class="nav-item" data-tab="ai-assistant">
+                    <i class="fa-solid fa-brain"></i> AI Vulnerability Assistant
+                </button>
+                <button class="nav-item" data-tab="reports">
+                    <i class="fa-solid fa-file-contract"></i> Audit Reports
+                </button>
+            </nav>
+
+            <div class="user-profile-widget">
+                <div class="user-avatar"><i class="fa-solid fa-user-shield"></i></div>
+                <div class="user-info">
+                    <div class="user-name" id="display-user-name">Security Auditor</div>
+                    <div class="user-role" id="display-user-role">Security Analyst</div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Viewport -->
+        <main class="content-viewport">
+            <!-- Top Navbar -->
+            <header class="topbar">
+                <div class="status-indicator">
+                    <span class="pulse-dot"></span>
+                    <span class="status-text">Scan Engine: <strong style="color: #10b981;">ACTIVE</strong></span>
+                </div>
+                <div class="top-actions">
+                    <button class="btn btn-outline" id="btn-quick-launch"><i class="fa-solid fa-bolt"></i> Quick Audit</button>
+                    <button class="btn btn-primary" id="btn-header-new-scan"><i class="fa-solid fa-plus"></i> New Scan Target</button>
+                </div>
+            </header>
+
+            <div class="view-container">
+                <!-- 1. Dashboard View -->
+                <section class="tab-view active" id="view-dashboard">
+                    <div class="page-header">
+                        <h2>Executive Security Posture</h2>
+                        <p class="subtitle">Real-time vulnerability metrics, asset threat distribution, and risk synthesis.</p>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card glass-panel border-cyan">
+                            <div class="stat-icon cyan"><i class="fa-solid fa-radar"></i></div>
+                            <div class="stat-details">
+                                <span class="stat-label">Total Scans Executed</span>
+                                <span class="stat-value" id="stat-total-scans">142</span>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel border-rose">
+                            <div class="stat-icon rose"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                            <div class="stat-details">
+                                <span class="stat-label">Critical Vulnerabilities</span>
+                                <span class="stat-value" id="stat-critical-vulns">12</span>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel border-amber">
+                            <div class="stat-icon amber"><i class="fa-solid fa-bug"></i></div>
+                            <div class="stat-details">
+                                <span class="stat-label">High / Medium Risks</span>
+                                <span class="stat-value" id="stat-high-vulns">48</span>
+                            </div>
+                        </div>
+                        <div class="stat-card glass-panel border-purple">
+                            <div class="stat-icon purple"><i class="fa-solid fa-shield-virus"></i></div>
+                            <div class="stat-details">
+                                <span class="stat-label">Avg Threat Score</span>
+                                <span class="stat-value" id="stat-avg-score">7.4 / 10</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="charts-row">
+                        <div class="chart-card glass-panel">
+                            <h3>Vulnerability Trends (Last 30 Days)</h3>
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                        <div class="chart-card glass-panel">
+                            <h3>Severity Distribution</h3>
+                            <canvas id="severityChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="table-card glass-panel">
+                        <div class="table-header">
+                            <h3>Recent Scan Pipeline</h3>
+                            <button class="btn btn-sm btn-outline" id="btn-refresh-scans"><i class="fa-solid fa-rotate"></i> Refresh</button>
+                        </div>
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Target Asset</th>
+                                    <th>Scan Type</th>
+                                    <th>Status</th>
+                                    <th>Progress</th>
+                                    <th>Severity Breakdown</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="scan-pipeline-table">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 2. New Scan View -->
+                <section class="tab-view" id="view-new-scan">
+                    <div class="page-header">
+                        <h2>Launch Target Security Audit</h2>
+                        <p class="subtitle">Select target asset type, scanning parameters, and security modules.</p>
+                    </div>
+
+                    <div class="scan-form-container glass-panel">
+                        <form id="scan-launcher-form">
+                            <div class="form-group">
+                                <label class="form-label">Target Asset Identifier</label>
+                                <input type="text" id="scan-target-input" class="form-control" placeholder="e.g. https://api.target-app.com, 192.168.1.100, or user/repo" required>
+                                <span class="form-help">Enter target Website URL, IP address, CIDR range, or Repository identifier.</span>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Target Architecture Category</label>
+                                <div class="target-type-grid">
+                                    <label class="type-card active"><input type="radio" name="target_type" value="Website URL" checked> <i class="fa-solid fa-globe"></i> Website URL</label>
+                                    <label class="type-card"><input type="radio" name="target_type" value="IP Address"> <i class="fa-solid fa-network-wired"></i> IP / Server</label>
+                                    <label class="type-card"><input type="radio" name="target_type" value="GitHub Repository"> <i class="fa-brands fa-github"></i> Repository SAST</label>
+                                    <label class="type-card"><input type="radio" name="target_type" value="Docker Container"> <i class="fa-brands fa-docker"></i> Container Image</label>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Security Scan Profiles (Select Modules)</label>
+                                <div class="modules-grid">
+                                    <label class="module-checkbox"><input type="checkbox" name="scan_types" value="Full Vulnerability Scan" checked> Full Threat Assessment</label>
+                                    <label class="module-checkbox"><input type="checkbox" name="scan_types" value="OWASP Top 10 Scan" checked> OWASP Top 10 Audit</label>
+                                    <label class="module-checkbox"><input type="checkbox" name="scan_types" value="Source Code Security Scan" checked> SAST Code Inspection</label>
+                                    <label class="module-checkbox"><input type="checkbox" name="scan_types" value="Dependency Scan" checked> Dependency CVE Audit</label>
+                                    <label class="module-checkbox"><input type="checkbox" name="scan_types" value="SSL Scan" checked> TLS/SSL Protocol Check</label>
+                                    <label class="module-checkbox"><input type="checkbox" name="scan_types" value="API Security Scan"> REST API Vulnerability Check</label>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-play"></i> Initiate Security Scan</button>
+                        </form>
+                    </div>
+                </section>
+
+                <!-- 3. Project & SAST Scanner -->
+                <section class="tab-view" id="view-project-scanner">
+                    <div class="page-header">
+                        <h2>Source Code & Dependency Security Audit</h2>
+                        <p class="subtitle">Static Application Security Testing (SAST), secrets detection, and CVE package audit.</p>
+                    </div>
+
+                    <div class="glass-panel" style="padding: 24px;">
+                        <form id="sast-upload-form" enctype="multipart/form-data">
+                            <div class="sast-upload-box" id="sast-drop-zone">
+                                <i class="fa-solid fa-cloud-arrow-up sast-upload-icon"></i>
+                                <h3>Upload Software Project Archive</h3>
+                                <p style="color: #94a3b8; font-size: 14px;">Select or drop your project archive (.zip, .rar, .7z) to scan.</p>
+                                <input type="file" id="sast-file-input" name="file" style="margin-top: 15px; background: rgba(0,0,0,0.4); padding: 10px; border-radius: 8px; border: 1px solid var(--border-glass);" accept=".zip,.rar,.7z,.tar,.gz">
+                                <br>
+                                <button type="submit" class="btn btn-primary" style="margin-top: 15px;"><i class="fa-solid fa-upload"></i> Start Project Scan</button>
+                            </div>
+                        </form>
+                        <div id="upload-status-message" style="margin-top: 15px; font-weight: 600; text-align: center;"></div>
+                    </div>
+
+                </section>
+
+                <!-- 4. Asset Management -->
+                <section class="tab-view" id="view-assets">
+                    <div class="page-header">
+                        <h2>Asset Inventory & Digital Footprint</h2>
+                        <p class="subtitle">Catalog company assets, servers, IP ranges, repositories, and cloud workloads.</p>
+                    </div>
+                    <div class="table-card glass-panel">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Asset Name</th>
+                                    <th>Target Identifier</th>
+                                    <th>Type</th>
+                                    <th>Department</th>
+                                    <th>Status</th>
+                                    <th>Last Scanned</th>
+                                </tr>
+                            </thead>
+                            <tbody id="assets-table-body">
+                                <!-- Dynamically loaded -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- 5. CVE Knowledgebase -->
+                <section class="tab-view" id="view-cve-db">
+                    <div class="page-header">
+                        <h2>CVE & Vulnerability Catalog</h2>
+                        <p class="subtitle">Query NVD database, CISA Known Exploited Vulnerabilities catalog, and exploit references.</p>
+                    </div>
+                    <div class="search-bar-row">
+                        <input type="text" id="cve-search-input" class="form-control" placeholder="Search CVE-ID (e.g. CVE-2024-3094), software name, or vulnerability type...">
+                    </div>
+                    <div class="cve-list-container" id="cve-catalog-list">
+                        <!-- Dynamically loaded -->
+                    </div>
+                </section>
+
+                <!-- 6. AI Vulnerability Assistant -->
+                <section class="tab-view" id="view-ai-assistant">
+                    <div class="page-header">
+                        <h2>AI Security Risk Assistant</h2>
+                        <p class="subtitle">Plain-language explanation of technical findings, remediation guidance, and patch priority.</p>
+                    </div>
+                    <div class="glass-panel ai-chat-box">
+                        <div class="chat-messages" id="ai-chat-messages">
+                            <div class="chat-msg ai">
+                                <div class="msg-author"><i class="fa-solid fa-robot"></i> SecureScan AI Assistant</div>
+                                <div class="msg-text">Hello! I am your Security Auditor AI. Ask me to explain any vulnerability (e.g., Log4Shell, SQL Injection, CSRF), generate remediation code snippets, or prioritize patches for your assets.</div>
+                            </div>
+                        </div>
+                        <div class="chat-input-row">
+                            <input type="text" id="ai-chat-input" class="form-control" placeholder="Ask AI to explain a vulnerability or suggest remediation steps...">
+                            <button class="btn btn-primary" id="btn-send-ai-chat"><i class="fa-solid fa-paper-plane"></i> Send</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 7. Reports View -->
+                <section class="tab-view" id="view-reports">
+                    <div class="page-header">
+                        <h2>Audit Reports & Compliance Export</h2>
+                        <p class="subtitle">Download executive summaries, JSON compliance logs, and HTML/PDF audit documentation.</p>
+                    </div>
+                    <div class="table-card glass-panel">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Report Title</th>
+                                    <th>Target Asset</th>
+                                    <th>Total Vulnerabilities</th>
+                                    <th>Risk Rating</th>
+                                    <th>Export Format</th>
+                                </tr>
+                            </thead>
+                            <tbody id="reports-table-body">
+                                <!-- Dynamically loaded -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

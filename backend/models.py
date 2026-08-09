@@ -134,6 +134,7 @@ class ScanResultResponse(BaseModel):
     vulnerabilities: List[VulnerabilityItem] = []
     ai_analysis: Optional[AIRiskSummary] = None
     logs: List[str] = []
+    requested_by: Optional[str] = None
 
 # --- CVE Knowledgebase Models ---
 class CveItem(BaseModel):

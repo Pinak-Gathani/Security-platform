@@ -2,38 +2,49 @@ import jwt
 import hashlib
 from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, Depends, status
-from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
+from fastapi.security import OAuth2PasswordBearer
 from backend.config import settings
 from backend.models import UserLogin, UserCreate, UserResponse, TokenResponse, RoleEnum
+from backend.storage import get_persisted_users, save_persisted_users
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login", auto_error=False)
 
-# Mock User Database
-USERS_DB = {
+
+def hash_password(password: str) -> str:
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+# Default seeded accounts: one Admin account and one standard User account.
+DEFAULT_USERS_DB = {
     "admin": {
         "id": "usr-001",
         "username": "admin",
         "email": "admin@securescan.ai",
-        "password_hash": hashlib.sha256("admin123".encode()).hexdigest(),
+        "password_hash": hash_password("admin123"),
         "role": RoleEnum.ADMIN,
         "full_name": "Chief Information Security Officer",
         "created_at": "2026-01-01T00:00:00Z"
     },
-    "analyst": {
+    "user": {
         "id": "usr-002",
-        "username": "analyst",
-        "email": "analyst@securescan.ai",
-        "password_hash": hashlib.sha256("analyst123".encode()).hexdigest(),
+        "username": "user",
+        "email": "user@securescan.ai",
+        "password_hash": hash_password("user123"),
         "role": RoleEnum.ANALYST,
-        "full_name": "Lead Security Auditor",
+        "full_name": "Security Analyst",
         "created_at": "2026-01-15T00:00:00Z"
     }
 }
 
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode()).hexdigest()
+# Persisted (survives restarts). Falls back to DEFAULT_USERS_DB on first run.
+USERS_DB = get_persisted_users(DEFAULT_USERS_DB)
+# Make sure both default accounts always exist even if the persisted file predates them.
+for _uname, _udata in DEFAULT_USERS_DB.items():
+    USERS_DB.setdefault(_uname, _udata)
+save_persisted_users(USERS_DB)
+
 
 def create_access_token(data: dict, expires_delta: timedelta = None):
     to_encode = data.copy()
@@ -42,22 +53,44 @@ def create_access_token(data: dict, expires_delta: timedelta = None):
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
 
+
 def get_current_user(token: str = Depends(oauth2_scheme)) -> dict:
+    """Validates the bearer JWT and returns the authenticated user record.
+    Every protected route in the platform depends on this."""
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Not authenticated. Please log in to continue.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
         username: str = payload.get("sub")
         if username is None or username not in USERS_DB:
             raise HTTPException(status_code=401, detail="Invalid token credentials")
         return USERS_DB[username]
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(status_code=401, detail="Session expired. Please log in again.")
     except Exception:
         raise HTTPException(status_code=401, detail="Could not validate authentication token")
 
+
+def require_admin(current_user: dict = Depends(get_current_user)) -> dict:
+    """Restricts an endpoint to Admin-role accounts only."""
+    if current_user.get("role") != RoleEnum.ADMIN:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This action requires Administrator privileges."
+        )
+    return current_user
+
+
 @router.post("/login", response_model=TokenResponse)
 def login(form_data: UserLogin):
-    user = USERS_DB.get(form_data.username)
+    user = USERS_DB.get(form_data.username.strip().lower())
     if not user or user["password_hash"] != hash_password(form_data.password):
         raise HTTPException(status_code=400, detail="Incorrect username or password")
-    
+
     access_token = create_access_token(data={"sub": user["username"], "role": user["role"]})
     user_res = UserResponse(
         id=user["id"],
@@ -69,22 +102,32 @@ def login(form_data: UserLogin):
     )
     return TokenResponse(access_token=access_token, user=user_res)
 
+
 @router.post("/register", response_model=UserResponse)
-def register(user_in: UserCreate):
-    if user_in.username in USERS_DB:
+def register(user_in: UserCreate, current_user: dict = Depends(require_admin)):
+    """Only Admins can create new accounts, keeping the user roster controlled."""
+    uname = user_in.username.strip().lower()
+    if uname in USERS_DB:
         raise HTTPException(status_code=400, detail="Username already registered")
-    
+
     new_user = {
-        "id": f"usr-00{len(USERS_DB) + 1}",
-        "username": user_in.username,
+        "id": f"usr-{uuid_suffix()}",
+        "username": uname,
         "email": user_in.email,
         "password_hash": hash_password(user_in.password),
         "role": user_in.role,
         "full_name": user_in.full_name,
         "created_at": datetime.utcnow().isoformat() + "Z"
     }
-    USERS_DB[user_in.username] = new_user
+    USERS_DB[uname] = new_user
+    save_persisted_users(USERS_DB)
     return UserResponse(**new_user)
+
+
+def uuid_suffix():
+    import uuid
+    return uuid.uuid4().hex[:6]
+
 
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: dict = Depends(get_current_user)):

@@ -41,6 +41,8 @@ app.include_router(ai_analysis.router, prefix=settings.API_PREFIX)
 app.include_router(vulnerabilities.router, prefix=settings.API_PREFIX)
 app.include_router(reports.router, prefix=settings.API_PREFIX)
 
+from backend.check_tools import check_all_tools
+
 @app.get("/api/v1/health")
 def health_check():
     return {
@@ -49,6 +51,11 @@ def health_check():
         "version": settings.VERSION,
         "engine": "Active Security Scanner & Risk Synthesizer"
     }
+
+@app.get("/api/v1/health/tools")
+def scanner_tools_check():
+    return check_all_tools()
+
 
 # Mount static frontend directory if present
 frontend_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "frontend"))
